@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Southern Delight - Order & Pay</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f9f9f2; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #D6A35A; border-radius: 10px; }
+        @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-enter { animation: popIn 0.2s ease-out forwards; }
+        .btn-whatsapp { background-color: #25D366; color: white; }
+        .btn-whatsapp:hover { background-color: #128C7E; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-dark': '#8B0000',
+                        'secondary-gold': '#D6A35A',
+                        'text-dark': '#2D2D2D',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen text-text-dark pb-20">
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
+
+    <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
+        
+        <header class="flex flex-col md:flex-row justify-between items-center pb-6 border-b-2 border-primary-dark/20">
+            <div class="flex items-center gap-3 mb-4 md:mb-0">
+                <div class="bg-primary-dark text-secondary-gold p-2 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-extrabold text-primary-dark tracking-tight">Southern Delight</h1>
+            </div>
+            <div class="space-x-3">
+                <button onclick="togglePage('customer')" id="customer-btn" class="px-5 py-2.5 rounded-full font-semibold transition-all duration-300 shadow-md border-2 border-transparent">Menu & Order</button>
+                <button onclick="openAdminLoginModal()" id="admin-btn" class="px-5 py-2.5 rounded-full font-semibold transition-all duration-300 border-2 border-text-dark text-text-dark">Admin Tools</button>
+            </div>
+        </header>
+
+        <div id="page-content" class="mt-8 min-h-[60vh]"></div>
+    </div>
+
+    <div id="admin-login-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full border-t-4 border-primary-dark modal-enter">
+            <h2 class="text-2xl font-bold text-primary-dark mb-2 text-center">Admin Access</h2>
+            <form onsubmit="handleAdminLogin(event)">
+                <input type="password" id="admin-pin" maxlength="4" placeholder="••••" required class="block w-full border-gray-300 rounded-lg bg-gray-50 p-3 border text-center text-2xl tracking-[0.5em] focus:border-secondary-gold outline-none mt-4">
+                <p id="admin-error" class="text-red-500 text-sm mt-2 hidden text-center">Incorrect PIN</p>
+                <button type="submit" class="w-full mt-6 bg-primary-dark text-white py-3 rounded-lg font-bold hover:bg-red-900 transition">Access Dashboard</button>
+                <button type="button" onclick="closeModal('admin-login-modal')" class="w-full mt-3 text-gray-500 text-sm">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="name-input-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full border-t-4 border-secondary-gold modal-enter">
+            <h2 class="text-2xl font-bold text-text-dark mb-1 text-center">Order Details</h2>
+            <p class="text-center text-gray-500 text-sm mb-6">Enter details to generate payment QR</p>
+            <form onsubmit="handleDetailsInput(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Your Name</label>
+                    <input type="text" id="customer-name-input" required class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm p-3 border focus:border-secondary-gold outline-none" placeholder="e.g., Alex Smith">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Phone Number</label>
+                    <div class="flex">
+                        <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">+91</span>
+                        <input type="tel" id="customer-phone-input" required pattern="[0-9]{10}" maxlength="10" class="flex-1 block w-full border-gray-300 rounded-r-lg shadow-sm p-3 border focus:border-secondary-gold outline-none" placeholder="8830130047">
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-2 bg-secondary-gold text-white py-3 rounded-lg font-bold shadow-md hover:bg-yellow-600 transition">Proceed to Payment</button>
+                <button type="button" onclick="closeModal('name-input-modal')" class="w-full text-gray-500 text-sm">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="qr-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full relative modal-enter">
+            <button onclick="closeModal('qr-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            <div class="text-center">
+                <h2 class="text-2xl font-bold text-primary-dark mb-1">Scan to Pay</h2>
+                <p class="text-gray-500 text-sm mb-4">UPI: <span id="display-upi-id" class="font-bold text-black"></span></p>
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <p class="text-gray-600 text-sm uppercase font-bold tracking-wide">Total Amount</p>
+                    <p id="total-amount" class="text-4xl font-extrabold text-secondary-gold mt-1"></p>
+                </div>
+                <div class="flex justify-center mb-6">
+                    <div class="p-2 border-2 border-dashed border-gray-300 rounded-xl bg-white">
+                        <img id="qr-code-image" src="" alt="Generating QR..." class="w-48 h-48 object-contain rounded-lg">
+                    </div>
+                </div>
+                <button onclick="confirmPayment()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold shadow-lg hover:bg-green-700 transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    I Have Made the Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="success-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-[70] backdrop-blur-md">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden modal-enter relative">
+            <div class="bg-green-600 p-6 text-center">
+                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+                    <svg class="text-green-600 w-10 h-10" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <h2 class="text-2xl font-bold text-white">Payment Recorded</h2>
+                <p class="text-green-100 text-sm">Step 2: Send details to Kitchen</p>
+            </div>
+            <div class="p-6 bg-white space-y-4">
+                <p class="text-sm text-center text-gray-600 font-medium">Click below to send order via WhatsApp:</p>
+                <button onclick="sendToAdmin()" class="w-full btn-whatsapp py-4 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg transition transform active:scale-95 text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.008-.57-.008-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.305-5.266c0-5.435 4.428-9.868 9.869-9.868 2.64 0 5.121 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.435-4.431 9.869-9.87 9.869"/></svg>
+                    Send Order to Kitchen
+                </button>
+                <p class="text-xs text-center text-gray-400">Must tap to confirm order</p>
+                <button onclick="sendToSelf()" class="w-full bg-gray-100 text-gray-700 border border-gray-300 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-gray-200 transition mt-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                    Get Receipt on my WhatsApp
+                </button>
+                <button onclick="copyOrderText()" class="w-full text-xs text-blue-600 underline text-center mt-2">Link not working? Copy Order Text</button>
+                <div class="border-t pt-4 mt-2">
+                     <button onclick="closeSuccessModal()" class="w-full text-red-500 text-sm font-semibold hover:underline">Close & Start New Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- 1. FIREBASE IMPORTS ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+        // --- 2. YOUR FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyB6J8Vhv6abhda_BwuZQRvRO0v162RfxWc",
+            authDomain: "southern-delight.firebaseapp.com",
+            projectId: "southern-delight",
+            storageBucket: "southern-delight.firebasestorage.app",
+            messagingSenderId: "1018592186670",
+            appId: "1:1018592186670:web:f06ce806a9df268fe9eabf",
+            measurementId: "G-3HKS0L1HPL"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        const menuRef = ref(database, 'menu');
+
+        // --- 3. CONFIGURATION & SECURITY ---
+        const ADMIN_UPI_ID = "sdam8769@okaxis"; 
+        const ADMIN_NAME = "Southern Delight"; 
+        const ADMIN_PHONE_NUMBER = "918830130047"; 
+        
+        // --- DIRECT PASSWORD SETTING ---
+        // We are using a direct password here to ensure it works in all browser environments
+        const ADMIN_PIN = "2510";
+
+        let state = {
+            isAuthenticated: false, // Default is LOCKED
+            menu: [], 
+            cart: JSON.parse(localStorage.getItem('sd_cart')) || [],
+            orders: JSON.parse(localStorage.getItem('sd_orders')) || [],
+            customerName: '',
+            customerPhone: '',
+            lastOrder: null,
+            currentPage: 'customer',
+            currentFilter: 'All'
+        };
+
+        // --- 4. REALTIME LISTENER ---
+        onValue(menuRef, (snapshot) => {
+            const data = snapshot.val();
+            state.menu = data ? Object.entries(data).map(([key, val]) => ({ id: key, ...val })) : [];
+            renderPage(); 
+        });
+
+        document.addEventListener('DOMContentLoaded', () => { updateNavStyles(); renderPage(); });
+
+        function saveState() {
+            localStorage.setItem('sd_cart', JSON.stringify(state.cart));
+            localStorage.setItem('sd_orders', JSON.stringify(state.orders));
+        }
+
+        // --- NAVIGATION & UI ---
+        window.togglePage = function(page) {
+            // SECURITY CHECK: Block unauthorized Admin access
+            if (page === 'admin' && !state.isAuthenticated) {
+                openAdminLoginModal();
+                return;
+            }
+            state.currentPage = page;
+            updateNavStyles();
+            renderPage();
+            window.scrollTo(0, 0);
+        }
+
+        function updateNavStyles() {
+            const cBtn = document.getElementById('customer-btn');
+            const aBtn = document.getElementById('admin-btn');
+            if (state.currentPage === 'customer') {
+                cBtn.className = "px-5 py-2.5 rounded-full font-semibold transition-all duration-300 bg-secondary-gold text-white shadow-lg border-secondary-gold";
+                aBtn.className = "px-5 py-2.5 rounded-full font-semibold transition-all duration-300 bg-transparent text-text-dark border-transparent hover:bg-gray-200";
+            } else {
+                cBtn.className = "px-5 py-2.5 rounded-full font-semibold transition-all duration-300 bg-transparent text-text-dark border-transparent hover:bg-gray-200";
+                aBtn.className = "px-5 py-2.5 rounded-full font-semibold transition-all duration-300 bg-primary-dark text-white shadow-lg border-primary-dark";
+            }
+        }
+
+        window.renderPage = function() {
+            const contentDiv = document.getElementById('page-content');
+            if (state.currentPage === 'customer') {
+                contentDiv.innerHTML = renderCustomerView();
+                renderMenu(state.currentFilter);
+                renderCart();
+            } else {
+                // Double Security Check
+                if (!state.isAuthenticated) { togglePage('customer'); return; }
+                contentDiv.innerHTML = renderAdminView();
+                renderAdminMenu();
+                renderLiveOrders();
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'error' ? 'bg-red-500' : 'bg-primary-dark';
+            toast.className = `pointer-events-auto flex items-center gap-3 ${colors} text-white px-6 py-4 rounded-lg shadow-xl toast-enter max-w-xs`;
+            toast.innerHTML = `<span class="font-medium">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+        
+        window.closeModal = function(modalId) { 
+            document.getElementById(modalId).classList.add('hidden'); 
+            document.getElementById(modalId).classList.remove('flex'); 
+        }
+
+        // --- CUSTOMER VIEW ---
+        function renderCustomerView() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <div class="lg:col-span-8 space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <h2 class="text-2xl font-bold text-text-dark mb-4 sm:mb-0">Our Menu</h2>
+                            <div class="flex gap-2 overflow-x-auto pb-2 sm:pb-0 w-full sm:w-auto custom-scroll" id="category-filters">
+                                <button onclick="setFilter('All')" data-cat="All" class="filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-primary-dark text-white border border-gray-200">All</button>
+                                <button onclick="setFilter('Main')" data-cat="Main" class="filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 border border-gray-200">Mains</button>
+                                <button onclick="setFilter('Appetizer')" data-cat="Appetizer" class="filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 border border-gray-200">Starters</button>
+                                <button onclick="setFilter('Drink')" data-cat="Drink" class="filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 border border-gray-200">Drinks</button>
+                                <button onclick="setFilter('Dessert')" data-cat="Dessert" class="filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 border border-gray-200">Dessert</button>
+                            </div>
+                        </div>
+                        <div id="menu-container" class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-10"></div>
+                    </div>
+                    <div class="lg:col-span-4 sticky top-4">
+                        <div class="bg-white rounded-xl shadow-xl overflow-hidden border border-gray-100 flex flex-col h-[85vh]">
+                            <div class="bg-primary-dark p-5"><h2 class="text-xl font-bold text-white flex items-center gap-2">Your Order</h2></div>
+                            <div id="cart-items" class="flex-grow overflow-y-auto p-4 space-y-3 custom-scroll bg-gray-50"></div>
+                            <div class="p-5 bg-white border-t border-gray-200">
+                                <div class="flex justify-between items-end mb-4"><span class="text-gray-500 text-sm font-medium">Total Amount</span><span id="cart-total" class="text-3xl font-bold text-primary-dark">₹0</span></div>
+                                <button onclick="initiateOrder()" id="order-btn" class="w-full bg-secondary-gold text-white py-3.5 rounded-xl font-bold text-lg shadow-lg hover:bg-yellow-600 transition disabled:opacity-50">Checkout</button>
+                                <button onclick="clearCart()" id="clear-btn" class="w-full mt-3 text-red-500 text-sm hover:text-red-700">Clear Cart</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        window.setFilter = function(category) {
+            state.currentFilter = category; renderMenu(category);
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.className = btn.dataset.cat === category ? "filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-primary-dark text-white border border-gray-200" : "filter-pill px-4 py-1.5 rounded-full text-sm font-semibold transition-colors bg-white text-gray-600 border border-gray-200 hover:bg-gray-50";
+            });
+        }
+
+        function renderMenu(filter) {
+            const container = document.getElementById('menu-container');
+            let items = state.menu;
+            if (filter !== 'All') items = items.filter(i => i.category === filter);
+            if (items.length === 0) { container.innerHTML = `<div class="col-span-full py-12 text-center text-gray-400">No items found.</div>`; return; }
+            container.innerHTML = items.map(item => `
+                <div class="bg-white rounded-xl p-5 border border-gray-100 hover:shadow-lg transition flex flex-col justify-between h-full">
+                    <div>
+                        <div class="flex justify-between items-start mb-2"><h3 class="font-bold text-lg text-text-dark">${item.name}</h3><span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-500">${item.category}</span></div>
+                        <p class="text-sm text-gray-500 mb-4">${item.description}</p>
+                    </div>
+                    <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                        <span class="text-lg font-bold text-text-dark">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(item.price)}</span>
+                        <button onclick="addToCart('${item.id}')" class="bg-primary-dark text-white p-2 rounded-lg shadow hover:bg-secondary-gold hover:text-primary-dark transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        window.addToCart = function(id) {
+            const item = state.menu.find(i => i.id === id);
+            const existing = state.cart.find(c => c.id === id);
+            if (existing) existing.quantity++; else state.cart.push({ ...item, quantity: 1 });
+            saveState(); renderCart(); showToast(`Added ${item.name}`);
+        }
+        window.updateQuantity = function(id, change) {
+            const idx = state.cart.findIndex(c => c.id === id);
+            if (idx !== -1) { state.cart[idx].quantity += change; if (state.cart[idx].quantity <= 0) state.cart.splice(idx, 1); saveState(); renderCart(); }
+        }
+        window.clearCart = function() { if(confirm("Clear cart?")) { state.cart = []; saveState(); renderCart(); } }
+        function renderCart() {
+            const container = document.getElementById('cart-items'); if (!container) return;
+            const total = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            document.getElementById('cart-total').textContent = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(total);
+            document.getElementById('order-btn').disabled = state.cart.length === 0;
+            if (state.cart.length === 0) container.innerHTML = `<p class="text-center text-gray-400 py-10 text-sm">Cart is empty</p>`;
+            else container.innerHTML = state.cart.map(item => `
+                <div class="flex justify-between items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm">
+                    <div><p class="text-sm font-bold text-gray-800">${item.name}</p><p class="text-xs text-secondary-gold font-medium">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(item.price)}</p></div>
+                    <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-1">
+                        <button onclick="updateQuantity('${item.id}', -1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow-sm text-gray-600 font-bold">-</button>
+                        <span class="text-sm font-bold w-4 text-center">${item.quantity}</span>
+                        <button onclick="updateQuantity('${item.id}', 1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow-sm text-gray-600 font-bold">+</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        // --- ORDER & PAY ---
+        window.initiateOrder = function() {
+            if (state.cart.length === 0) return;
+            document.getElementById('customer-name-input').value = state.customerName || '';
+            document.getElementById('customer-phone-input').value = state.customerPhone || '';
+            const modal = document.getElementById('name-input-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        window.handleDetailsInput = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('customer-name-input').value.trim();
+            const phone = document.getElementById('customer-phone-input').value.trim();
+            if (!name) { alert("Please enter your name"); return; }
+            if (!/^\d{10}$/.test(phone)) { alert("Please enter a valid 10-digit phone number"); return; }
+            state.customerName = name; state.customerPhone = phone;
+            closeModal('name-input-modal'); showQrModal(); 
+        }
+        function showQrModal() {
+            const total = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const formattedTotal = total.toFixed(2);
+            document.getElementById('total-amount').textContent = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(total);
+            document.getElementById('display-upi-id').textContent = ADMIN_UPI_ID;
+            const upiLink = `upi://pay?pa=${ADMIN_UPI_ID}&pn=${encodeURIComponent(ADMIN_NAME)}&am=${formattedTotal}&cu=INR`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiLink)}`;
+            document.getElementById('qr-code-image').src = qrUrl;
+            const modal = document.getElementById('qr-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        window.confirmPayment = function() {
+            closeModal('qr-modal');
+            const total = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const orderId = '#' + Math.floor(1000 + Math.random() * 9000);
+            const newOrder = { id: orderId, customer: state.customerName, phone: state.customerPhone, items: [...state.cart], total: total, timestamp: new Date().toLocaleString() };
+            state.lastOrder = newOrder; state.orders.unshift(newOrder); state.cart = []; saveState();
+            const modal = document.getElementById('success-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        window.closeSuccessModal = function() { closeModal('success-modal'); renderCart(); }
+        
+        function getMessageBody(order) {
+            let text = `*NEW ORDER - Southern Delight*\nOrder ID: ${order.id}\nName: ${order.customer}\nPhone: ${order.phone}\n---------------------------\n`;
+            order.items.forEach(item => { text += `${item.quantity} x ${item.name}\n`; });
+            text += `---------------------------\n*TOTAL PAID: ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.total)}*\nPayment: ✅ Verified via QR`;
+            return encodeURIComponent(text);
+        }
+        window.sendToAdmin = function() { if(!state.lastOrder) return; const url = `https://wa.me/${ADMIN_PHONE_NUMBER}?text=${getMessageBody(state.lastOrder)}`; window.open(url, '_blank'); }
+        window.sendToSelf = function() { if(!state.lastOrder || !state.lastOrder.phone) return; const url = `https://wa.me/91${state.lastOrder.phone}?text=${getMessageBody(state.lastOrder)}`; window.open(url, '_blank'); }
+        window.copyOrderText = function() { if(!state.lastOrder) return; navigator.clipboard.writeText(decodeURIComponent(getMessageBody(state.lastOrder))).then(() => showToast("Order copied!")).catch(() => showToast("Failed to copy", "error")); }
+
+        // --- ADMIN LOGIN (SIMPLIFIED) ---
+        window.openAdminLoginModal = function() {
+            if(state.isAuthenticated) { togglePage('admin'); return; } // Already logged in
+            document.getElementById('admin-pin').value = '';
+            document.getElementById('admin-error').classList.add('hidden');
+            const modal = document.getElementById('admin-login-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+
+        window.handleAdminLogin = function(event) {
+            event.preventDefault();
+            const inputPin = document.getElementById('admin-pin').value;
+            
+            // --- DIRECT CHECK: Ensure 100% reliability ---
+            if (inputPin === ADMIN_PIN) {
+                state.isAuthenticated = true;
+                closeModal('admin-login-modal'); 
+                togglePage('admin'); 
+                showToast("Welcome back, Admin!");
+            } else { 
+                document.getElementById('admin-error').classList.remove('hidden'); 
+            }
+        }
+
+        function renderAdminView() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-secondary-gold">
+                            <h2 class="text-xl font-bold text-text-dark mb-4">Add Menu Item</h2>
+                            <form onsubmit="addMenuItem(event)" id="add-item-form" class="space-y-4">
+                                <input type="text" id="item-name" placeholder="Item Name" required class="w-full border-gray-300 rounded-lg p-3 border focus:border-primary-dark outline-none bg-gray-50">
+                                <textarea id="item-description" rows="2" placeholder="Description" required class="w-full border-gray-300 rounded-lg p-3 border focus:border-primary-dark outline-none bg-gray-50"></textarea>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <input type="number" id="item-price" step="1" min="1" placeholder="Price (₹)" required class="w-full border-gray-300 rounded-lg p-3 border focus:border-primary-dark outline-none bg-gray-50">
+                                    <select id="item-category" required class="w-full border-gray-300 rounded-lg p-3 border focus:border-primary-dark outline-none bg-white">
+                                        <option value="Main">Main</option><option value="Appetizer">Appetizer</option><option value="Dessert">Dessert</option><option value="Drink">Drink</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="w-full bg-primary-dark text-white py-3 rounded-lg font-bold hover:bg-opacity-90 transition shadow-md">Add Item</button>
+                            </form>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-gray-800">
+                            <h3 class="text-lg font-bold text-text-dark mb-4">Security</h3>
+                             <button onclick="window.logoutAdmin()" class="w-full bg-red-100 text-red-600 py-2 rounded-lg font-bold mb-2">Logout Admin</button>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 space-y-8">
+                        <div class="bg-white p-6 rounded-xl shadow-lg border border-green-100">
+                            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                                <h2 class="text-xl font-bold text-green-700">Incoming Orders</h2>
+                                <button onclick="window.clearOrders()" class="text-xs text-red-500 hover:underline">Clear History</button>
+                            </div>
+                            <div id="live-orders-list" class="space-y-3 custom-scroll overflow-y-auto max-h-[40vh]"></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                            <h2 class="text-xl font-bold text-text-dark mb-4">Menu Management</h2>
+                            <div id="admin-menu-list" class="space-y-3 custom-scroll overflow-y-auto max-h-[40vh]"></div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        window.logoutAdmin = function() {
+            state.isAuthenticated = false;
+            togglePage('customer');
+            showToast("Logged out successfully");
+        }
+
+        window.clearOrders = function() { state.orders=[]; saveState(); renderLiveOrders(); }
+        function renderLiveOrders() {
+            const container = document.getElementById('live-orders-list'); if(!container) return;
+            if(state.orders.length === 0) { container.innerHTML = '<p class="text-gray-400 text-center italic">No orders received yet.</p>'; return; }
+            container.innerHTML = state.orders.map(order => `
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <div><p class="font-bold text-green-900">${order.customer} <span class="text-sm font-normal text-green-700">(${order.phone})</span></p><p class="text-xs text-green-700">${order.timestamp} • ID: ${order.id}</p></div>
+                        <p class="font-bold text-xl text-green-800">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.total)}</p>
+                    </div>
+                    <div class="bg-white/60 p-2 rounded text-sm text-green-900">${order.items.map(i => `${i.quantity} x ${i.name}`).join(', ')}</div>
+                </div>`).join('');
+        }
+        function renderAdminMenu() {
+            document.getElementById('admin-menu-list').innerHTML = state.menu.map(item => `
+                <div class="flex justify-between items-center p-4 border border-gray-100 rounded-lg hover:bg-gray-50">
+                    <div><p class="font-bold text-gray-800">${item.name} <span class="text-xs font-normal text-gray-500">(${item.category})</span></p><p class="text-sm text-secondary-gold font-bold">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(item.price)}</p></div>
+                    <button onclick="removeMenuItem('${item.id}')" class="p-2 text-red-500 hover:bg-red-50 rounded"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+                </div>`).join('');
+        }
+        window.addMenuItem = function(e) { 
+            if(!state.isAuthenticated) return;
+            e.preventDefault(); 
+            const name = document.getElementById('item-name').value;
+            const description = document.getElementById('item-description').value;
+            const price = parseFloat(document.getElementById('item-price').value);
+            const category = document.getElementById('item-category').value;
+            push(menuRef, { name: name, description: description, price: price, category: category }); 
+            document.getElementById('add-item-form').reset(); showToast("Item added to Database"); 
+        }
+        window.removeMenuItem = function(id) { 
+            if(!state.isAuthenticated) return;
+            if(confirm("Delete item?")) { const itemRef = ref(database, `menu/${id}`); remove(itemRef); showToast("Item deleted", "error"); } 
+        }
+    </script>
+</body>
+</html>
